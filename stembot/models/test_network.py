@@ -72,15 +72,25 @@ class TestNetworkMessageSerialization(unittest.TestCase):
             src="a1",
             timestamp=1000.0,
             limit=5,
+            max_message_size=512,
             network_whitelist=[NetworkMessageType.PING, NetworkMessageType.TICKET_REQUEST],
             control_whitelist=[ControlFormType.GET_PEERS, ControlFormType.SYNC_PROCESS],
         )
         self.assert_json_eq(
             msg,
             '{"type":"messages_request","dest":null,"src":"a1","isrc":null,"timestamp":1000.0,'
-            '"objuuid":null,"coluuid":null,"limit":5,'
+            '"objuuid":null,"coluuid":null,"limit":5,"max_message_size":512,'
             '"network_whitelist":["ping","ticket_request"],'
             '"control_whitelist":["get_peers","sync_process"]}',
+        )
+
+    def test_network_messages_request_defaults(self):
+        msg = NetworkMessagesRequest(src="a1", timestamp=1000.0)
+        self.assert_json_eq(
+            msg,
+            '{"type":"messages_request","dest":null,"src":"a1","isrc":null,"timestamp":1000.0,'
+            '"objuuid":null,"coluuid":null,"limit":null,"max_message_size":null,'
+            '"network_whitelist":null,"control_whitelist":null}',
         )
 
     # -- Acknowledgement --
@@ -277,7 +287,7 @@ class TestNetworkMessageDeserialization(unittest.TestCase):
     def test_network_messages_request(self):
         json_str = (
             '{"type":"messages_request","dest":null,"src":"a1","isrc":null,"timestamp":1000.0,'
-            '"objuuid":null,"coluuid":null,"limit":5,'
+            '"objuuid":null,"coluuid":null,"limit":5,"max_message_size":512,'
             '"network_whitelist":["ping","ticket_request"],'
             '"control_whitelist":["get_peers","sync_process"]}'
         )
@@ -287,9 +297,21 @@ class TestNetworkMessageDeserialization(unittest.TestCase):
                 src="a1",
                 timestamp=1000.0,
                 limit=5,
+                max_message_size=512,
                 network_whitelist=[NetworkMessageType.PING, NetworkMessageType.TICKET_REQUEST],
                 control_whitelist=[ControlFormType.GET_PEERS, ControlFormType.SYNC_PROCESS],
             ),
+        )
+
+    def test_network_messages_request_defaults(self):
+        json_str = (
+            '{"type":"messages_request","dest":null,"src":"a1","isrc":null,"timestamp":1000.0,'
+            '"objuuid":null,"coluuid":null,"limit":null,"max_message_size":null,'
+            '"network_whitelist":null,"control_whitelist":null}'
+        )
+        self.assertEqual(
+            NetworkMessagesRequest.model_validate_json(json_str),
+            NetworkMessagesRequest(src="a1", timestamp=1000.0),
         )
 
     # -- Acknowledgement --

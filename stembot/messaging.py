@@ -146,6 +146,32 @@ def filter_network_messages(
 
         network_messages = filtered_messages
 
+    # Apply max message size filter if provided in the request.
+    # For any message exceeding the max size, drop it and respond with an error if it's a ticket request.
+    # The max message size is specified in bytes.
+    if max_message_size := message.max_message_size:
+        logging.debug('Applying max message size filter: %s', max_message_size)
+        filtered_messages = []
+
+        for msg in network_messages:
+            msg_size = len(msg.model_dump_json().encode())
+            if msg_size > max_message_size:
+                logging.debug('Dropping message exceeding max size: %s', msg_size)
+
+                match msg.type:
+                    case NetworkMessageType.TICKET_REQUEST:
+                        ticket = NetworkTicket.model_validate(msg.model_dump())
+                        ticket.type = NetworkMessageType.TICKET_RESPONSE
+                        ticket.src, ticket.dest = ticket.dest, ticket.src
+                        ticket.error = f"Message of size {msg_size} bytes exceeds max size of {max_message_size} bytes."
+                        push_network_message(ticket)
+
+                continue
+
+            filtered_messages.append(msg)
+
+        network_messages = filtered_messages
+
     return network_messages
 
 
