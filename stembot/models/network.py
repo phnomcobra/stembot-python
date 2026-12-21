@@ -82,11 +82,13 @@ class NetworkMessagesRequest(NetworkMessage):
 
     Attributes:
         limit: Optional limit on the number of messages to retrieve.
+        max_message_size: Optional maximum size of the messages (bytes per message) to retrieve.
         network_whitelist: Optional list of NetworkMessageType values to filter messages.
         control_whitelist: Optional list of ControlFormType values to filter messages.
         type: Always set to NetworkMessageType.MESSAGES_REQUEST.
     """
     limit:             PositiveInt | None              = Field(default=None)
+    max_message_size:  PositiveInt | None              = Field(default=None)
     network_whitelist: List[NetworkMessageType] | None = Field(default=None)
     control_whitelist: List[ControlFormType] | None    = Field(default=None)
     type:              NetworkMessageType              = Field(default=NetworkMessageType.MESSAGES_REQUEST)

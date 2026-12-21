@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.1.0] - 2026-12-21
+
+### Added
+- `max_message_size` field on `NetworkMessagesRequest`, enforced by `filter_network_messages` — drops any polled message whose serialized JSON exceeds the configured byte size, responding with an error `TICKET_RESPONSE` (swapped `src`/`dest`) when the dropped message was a `TICKET_REQUEST`.
+- `stembot/nonce.py` — in-memory, thread-safe `check_nonce` cache that rejects replayed AES nonces within a rolling `NONCE_EXPIRATION_SECS` window, sweeping expired entries lazily on each check.
+- `control_handler`/`mpi_handler` now validate the `Nonce`/`Tag`/`Key-UUID` headers up front (`400` if missing/malformed) and reject replayed nonces via `check_nonce` (`409`) before processing the request body.
+- Unit tests covering `max_message_size` filtering (`test_messaging.py`, `test_network.py`) and `stembot/nonce.py`'s accept/reject/expiration/concurrency behavior (`test_nonce.py`).
+
+### Changed
+- Raised the minimum supported Python version from `3.10` to `3.11`; added a `Python :: 3.13` classifier and dropped the `Python :: 3.10` classifier.
+- Bumped `requests` (`2.33.0` → `2.34.2`), `pycryptodome` (`3.21.0` → `4.8.0`), `pydantic` (`2.14.1` → `2.14.4`), `devtools` (`0.12.2` → `0.13.0`), `click` (`^8.3.2` → `^8.5.1`), `fastapi` (`^0.135.3` → `^0.168.3`), `uvicorn` (`^0.44.0` → `^0.58.0`), `filelock` (`^3.0` → `^4.1.0`), and `pylint` (`^3.0` → `^4.2.1`); synced the Docker image's pre-installed pinned versions to match.
+
 ## [3.0.1] - 2026-10-24
 
 ### Changed

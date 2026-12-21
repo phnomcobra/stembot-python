@@ -24,6 +24,7 @@ from stembot.executor.file import load_file_to_form, write_file_from_form
 from stembot.executor.process import sync_process
 from stembot.logger import init_logger
 from stembot.models.config import CONFIG
+from stembot.nonce import check_nonce
 from stembot.ticketing import check_ticket, close_ticket, dedup_trace, read_ticket, service_ticket, service_trace
 from stembot.dao import Collection
 from stembot.messaging import forward_network_message, pop_network_messages, pull_filtered_network_messages
@@ -66,10 +67,15 @@ async def control_handler(request: Request) -> Response:
     Returns:
         An HTTP response containing the encrypted control form response.
     """
+    try:
+        nonce   = bytes.fromhex(request.headers['Nonce'])
+        tag     = bytes.fromhex(request.headers['Tag'])
+        keyuuid = request.headers['Key-UUID']
+    except (KeyError, ValueError) as exception:
+        logging.error(exception)
+        return Response(status_code=400)
+
     cipher_text = await request.body()
-    nonce       = bytes.fromhex(request.headers['Nonce'])
-    tag         = bytes.fromhex(request.headers['Tag'])
-    keyuuid     = request.headers['Key-UUID']
 
     try:
         key = KeyManager().decrypt_key(keyuuid)
@@ -81,6 +87,9 @@ async def control_handler(request: Request) -> Response:
     raw_message    = request_cipher.decrypt(cipher_text)
 
     request_cipher.verify(tag)
+
+    if not check_nonce(nonce):
+        return Response(status_code=409)
 
     form = ControlForm.model_validate_json(raw_message.decode())
 
@@ -122,10 +131,15 @@ async def mpi_handler(request: Request) -> Response:
     Returns:
         An HTTP response containing the encrypted network message response, typically an acknowledgement.
     """
+    try:
+        nonce   = bytes.fromhex(request.headers['Nonce'])
+        tag     = bytes.fromhex(request.headers['Tag'])
+        keyuuid = request.headers['Key-UUID']
+    except (KeyError, ValueError) as exception:
+        logging.error(exception)
+        return Response(status_code=400)
+
     cipher_text = await request.body()
-    nonce       = bytes.fromhex(request.headers['Nonce'])
-    tag         = bytes.fromhex(request.headers['Tag'])
-    keyuuid     = request.headers['Key-UUID']
 
     try:
         key = KeyManager().decrypt_key(keyuuid)
@@ -138,8 +152,10 @@ async def mpi_handler(request: Request) -> Response:
 
     request_cipher.verify(tag)
 
-    message = NetworkMessage.model_validate_json(raw_message.decode())
+    if not check_nonce(nonce):
+        return Response(status_code=409)
 
+    message = NetworkMessage.model_validate_json(raw_message.decode())
 
     if isrc := message.isrc:
         touch_peer(isrc)

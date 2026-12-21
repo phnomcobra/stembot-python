@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "stembot"
-version = "3.0.1"
+version = "3.1.0"
 description = "A distributed bot framework"
 authors = ["Justin Dierking <phnomcobra@gmail.com>"]
 license = "MIT"
@@ -12,31 +12,31 @@ classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Developers",
     "License :: OSI Approved :: MIT License",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
     "Programming Language :: Python :: 3",
 ]
 packages = [{ include = "stembot" }]
 
 [tool.poetry.dependencies]
-python = "^3.10"
-requests = "2.33.0"
-pycryptodome = "3.21.0"
-pydantic = "2.14.1"
-devtools = "0.12.2"
+python = "^3.11"
+requests = "2.34.2"
+pycryptodome = "4.8.0"
+pydantic = "2.14.4"
+devtools = "0.13.0"
 pydantic-extra-types = "^2.11.1"
-click = "^8.3.2"
-fastapi = "^0.135.3"
-uvicorn = "^0.44.0"
-filelock = "^3.0"
+click = "^8.5.1"
+fastapi = "^0.168.3"
+uvicorn = "^0.58.0"
+filelock = "^4.1.0"
 rust-native-keyring = "^0.2.0"
 
 [tool.poetry.group.dev.dependencies]
 pytest = ">=8,<10"
 build = "^1.0"
-pylint = "^3.0"
+pylint = "^4.2.1"
 
 [tool.poetry.scripts]
 agt-configure = "stembot.configure:main"
