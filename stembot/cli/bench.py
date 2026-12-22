@@ -1,13 +1,12 @@
 """bench command — benchmark agent throughput across multiple payload sizes."""
-import time
 from concurrent.futures import ThreadPoolExecutor
 
 import click
 
 from stembot.executor.agent import AgentClient
 from stembot.models.config import CONFIG
-from stembot.models.control import Benchmark, CheckTicket, CloseTicket, ControlFormTicket
-from stembot.cli.utils import KB, MB, format_bytes, format_bandwidth
+from stembot.models.control import Benchmark, ControlFormTicket
+from stembot.cli.utils import KB, MB, format_bytes, format_bandwidth, poll_ticket
 
 
 # pylint: disable=too-many-locals
@@ -36,43 +35,41 @@ def _bench(agtuuid: str, size: int = 1, concurrency: int = 1, timeout: int = 15)
 
     client  = AgentClient(url=CONFIG.client_control_url)
 
-    def poll_ticket(ticket: ControlFormTicket) -> CheckTicket:
-        it      = time.time()
-        check   = CheckTicket(tckuuid=ticket.tckuuid, create_time=ticket.create_time)
-        check   = client.send_control_form(check)
-        backoff = 1
-
-        while check.service_time is None and time.time() - it < timeout:
-            time.sleep(backoff)
-            check = client.send_control_form(check)
-            backoff = min(backoff * 2, timeout)
-
-        client.send_control_form(CloseTicket(tckuuid=ticket.tckuuid))
-        return check
-
-    def run_batch(form_factory) -> list[CheckTicket]:
+    def run_batch(form_factory) -> list[ControlFormTicket]:
         tickets = [ControlFormTicket(dst=agtuuid, form=form_factory()) for _ in range(concurrency)]
         with ThreadPoolExecutor(max_workers=concurrency) as executor:
             tickets = list(executor.map(client.send_control_form, tickets))
         with ThreadPoolExecutor(max_workers=concurrency) as executor:
-            return list(executor.map(poll_ticket, tickets))
+            return list(executor.map(lambda ticket: poll_ticket(ticket, client, timeout), tickets))
 
     # Outbound: send `size` bytes to the agent
-    outbound_checks = run_batch(lambda: Benchmark(outbound_size=size, inbound_size=None))
+    outbound_tickets = run_batch(lambda: Benchmark(outbound_size=size, inbound_size=None))
     # Inbound: receive `size` bytes from the agent
-    inbound_checks  = run_batch(lambda: Benchmark(outbound_size=None, inbound_size=size))
+    inbound_tickets  = run_batch(lambda: Benchmark(outbound_size=None, inbound_size=size))
 
-    def calc(checks: list[CheckTicket], bytes_per_ticket: int) -> tuple[float, int, float]:
-        completed = [c for c in checks if c.service_time is not None]
+    def calc(tickets: list[ControlFormTicket], bytes_per_ticket: int) -> tuple[float, int, float]:
+        # A ticket only counts as completed if it was actually serviced (service_time set)
+        # with neither a ticket-level error (e.g. rejected for exceeding a max message size
+        # before being serviced) nor a form-level error (e.g. the destination agent serviced
+        # the ticket but the control form processing itself failed, such as an inbound_size
+        # exceeding the destination's own message-size limit).
+        completed = [
+            t for t in tickets
+            if (
+                t.service_time is not None
+                and t.error is None
+                and t.form.error is None
+            )
+        ]
         if not completed:
             return 0.0, 0, 0.0
-        elapsed     = max(c.service_time - c.create_time for c in completed)
+        elapsed     = max(t.service_time - t.create_time for t in completed)
         ok          = len(completed)
         bw          = (ok * bytes_per_ticket) / elapsed if elapsed > 0 else 0.0
         return elapsed, ok, bw
 
-    out_elapsed, out_ok, out_bw = calc(outbound_checks, size)
-    in_elapsed,  in_ok,  in_bw  = calc(inbound_checks,  size)
+    out_elapsed, out_ok, out_bw = calc(outbound_tickets, size)
+    in_elapsed,  in_ok,  in_bw  = calc(inbound_tickets,  size)
 
     def fmt_row() -> str:
         elapsed_str     = f"{out_elapsed:.3f}s / {in_elapsed:.3f}s"
