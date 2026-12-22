@@ -12,6 +12,10 @@
 - Raised the minimum supported Python version from `3.10` to `3.11`; added a `Python :: 3.13` classifier and dropped the `Python :: 3.10` classifier.
 - Bumped `requests` (`2.33.0` → `2.34.2`), `pycryptodome` (`3.21.0` → `4.8.0`), `pydantic` (`2.14.1` → `2.14.4`), `devtools` (`0.12.2` → `0.13.0`), `click` (`^8.3.2` → `^8.5.1`), `fastapi` (`^0.135.3` → `^0.168.3`), `uvicorn` (`^0.44.0` → `^0.58.0`), `filelock` (`^3.0` → `^4.1.0`), and `pylint` (`^3.0` → `^4.2.1`); synced the Docker image's pre-installed pinned versions to match.
 
+### Fixed
+- `check_ticket` now also surfaces the ticket's `error` field (previously left unset), so polling a ticket's status reflects a rejection (e.g. a `max_message_size` filter drop) without requiring a full `READ_TICKET`.
+- `bench`'s `_bench` now polls tickets via the shared `poll_ticket` helper (`CheckTicket` poll → `READ_TICKET` once serviced) instead of a `CheckTicket`-only loop, and counts a ticket as incomplete if it has a ticket-level error, a form-level error, or no `service_time`. Previously only `CheckTicket.error` was checked, which never reflected a failure reported via the serviced form itself (e.g. a destination agent rejecting an `inbound_size` that exceeds its own message-size limit), so the inbound direction silently counted such failures as successful transfers.
+
 ## [3.0.1] - 2026-10-24
 
 ### Changed
