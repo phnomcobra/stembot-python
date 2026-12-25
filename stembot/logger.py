@@ -68,11 +68,8 @@ def init_logger() -> None:
 
     app_handler.setFormatter(StemBotFormatter())
 
-    stderr_handler = logging.StreamHandler(sys.stderr)
-
     logger = logging.getLogger()
     logger.addHandler(app_handler)
-    logger.addHandler(stderr_handler)
     logger.setLevel(CONFIG.log_level_app)
 
     logging.getLogger("filelock").setLevel(logging.WARNING)
