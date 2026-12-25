@@ -281,10 +281,17 @@ class KeyManager():
         return keys[0].object.objuuid
 
     def delete_expired_keys(self) -> None:
-        """Destroys all keys whose expire_time has already passed."""
-        for key in self.kc.find(expire_time=f'$lte:{time()}'):
-            logging.info("Deleting expired key: %s", key.object.objuuid)
-            key.destroy()
+        """Destroys all keys whose expire_time has already passed or is unknown."""
+        now = time()
+        for key in self.kc.find():
+            if key.object.type == KeyType.UNKNOWN:
+                logging.info("Deleting unknown key: %s", key.object.objuuid)
+                key.destroy()
+                continue
+
+            if key.object.expire_time <= now:
+                logging.info("Deleting expired key: %s", key.object.objuuid)
+                key.destroy()
 
     def delete_key(self, objuuid: str) -> None:
         """Deletes the key with the specified UUID.

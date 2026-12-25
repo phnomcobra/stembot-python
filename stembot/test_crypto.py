@@ -369,6 +369,23 @@ class TestKeyDeletion(KeyManagerTestCase):
         self.assertIn('fresh', remaining)
         self.assertNotIn('stale', remaining)
 
+    def test_delete_expired_keys_removes_uncommitted_unknown_stubs(self):
+        km = KeyManager()
+        km.create_user_key(objuuid='fresh', passphrase='pw')
+
+        # Simulates the stub left behind by get_object() on a missing objuuid
+        # (e.g. delete_dist_key() looking up an already-destroyed key id): the
+        # object exists in storage but was never committed, so it has no index
+        # entries and stays at its pydantic defaults (type=UNKNOWN, expire_time=0.0).
+        km.kc.get_object('ghost1')
+        self.assertIn('ghost1', km.kc.list_objuuids())
+
+        km.delete_expired_keys()
+
+        remaining = {m.objuuid for m in km.describe()}
+        self.assertIn('fresh', remaining)
+        self.assertNotIn('ghost1', remaining)
+
     def test_delete_key_removes_the_key(self):
         km = KeyManager()
         km.create_user_key(objuuid='k1', passphrase='pw')

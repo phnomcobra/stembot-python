@@ -72,9 +72,9 @@ class Config(BaseModel):
         log_level_api: Log level for FastAPI/uvicorn loggers (default: WARNING).
         peer_timeout_secs: Seconds before an unresponsive peer is considered dead (default: 60).
         peer_refresh_secs: Seconds between peer refresh cycles (default: 30).
-        max_weight: Maximum weight value for routes in routing decisions (default: 600).
-        ticket_timeout_secs: Seconds before a ticket is considered expired (default: 600).
-        message_timeout_secs: Seconds before a pending message is discarded (default: 600).
+        max_weight: Maximum weight value for routes in routing decisions (default: 60).
+        ticket_timeout_secs: Seconds before a ticket is considered expired (default: 60).
+        message_timeout_secs: Seconds before a pending message is discarded (default: 60).
 
     Example:
         The Config is automatically loaded on import:
@@ -92,9 +92,9 @@ class Config(BaseModel):
     log_level_api:        LogLevel                                                  = Field(default=LogLevel.WARNING)
     peer_timeout_secs:    PositiveInt                                               = Field(default=60)
     peer_refresh_secs:    PositiveInt                                               = Field(default=30)
-    max_weight:           PositiveInt                                               = Field(default=600)
-    ticket_timeout_secs:  PositiveInt                                               = Field(default=600)
-    message_timeout_secs: PositiveInt                                               = Field(default=600)
+    max_weight:           PositiveInt                                               = Field(default=60)
+    ticket_timeout_secs:  PositiveInt                                               = Field(default=60)
+    message_timeout_secs: PositiveInt                                               = Field(default=60)
 
 
 def load_config():

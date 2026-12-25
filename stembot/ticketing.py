@@ -78,6 +78,7 @@ def check_ticket(form: CheckTicket) -> CheckTicket:
     for ticket in tickets.find(tckuuid=form.tckuuid):
         form.create_time  = ticket.object.create_time
         form.service_time = ticket.object.service_time
+        form.error        = ticket.object.error
     return form
 
 
