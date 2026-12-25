@@ -6,15 +6,18 @@
 - `max_message_size` field on `NetworkMessagesRequest`, enforced by `filter_network_messages` — drops any polled message whose serialized JSON exceeds the configured byte size, responding with an error `TICKET_RESPONSE` (swapped `src`/`dest`) when the dropped message was a `TICKET_REQUEST`.
 - `stembot/nonce.py` — in-memory, thread-safe `check_nonce` cache that rejects replayed AES nonces within a rolling `NONCE_EXPIRATION_SECS` window, sweeping expired entries lazily on each check.
 - `control_handler`/`mpi_handler` now validate the `Nonce`/`Tag`/`Key-UUID` headers up front (`400` if missing/malformed) and reject replayed nonces via `check_nonce` (`409`) before processing the request body.
-- Unit tests covering `max_message_size` filtering (`test_messaging.py`, `test_network.py`) and `stembot/nonce.py`'s accept/reject/expiration/concurrency behavior (`test_nonce.py`).
+- Unit tests covering `max_message_size` filtering (`test_messaging.py`, `test_network.py`), `stembot/nonce.py`'s accept/reject/expiration/concurrency behavior (`test_nonce.py`), and `KeyManager.delete_expired_keys`'s unknown-key sweep (`test_crypto.py`).
 
 ### Changed
 - Raised the minimum supported Python version from `3.10` to `3.11`; added a `Python :: 3.13` classifier and dropped the `Python :: 3.10` classifier.
 - Bumped `requests` (`2.33.0` → `2.34.2`), `pycryptodome` (`3.21.0` → `4.8.0`), `pydantic` (`2.14.1` → `2.14.4`), `devtools` (`0.12.2` → `0.13.0`), `click` (`^8.3.2` → `^8.5.1`), `fastapi` (`^0.135.3` → `^0.168.3`), `uvicorn` (`^0.44.0` → `^0.58.0`), `filelock` (`^3.0` → `^4.1.0`), and `pylint` (`^3.0` → `^4.2.1`); synced the Docker image's pre-installed pinned versions to match.
+- Lowered `Config`'s default `max_weight`, `ticket_timeout_secs`, and `message_timeout_secs` from `600` to `60`.
 
 ### Fixed
 - `check_ticket` now also surfaces the ticket's `error` field (previously left unset), so polling a ticket's status reflects a rejection (e.g. a `max_message_size` filter drop) without requiring a full `READ_TICKET`.
 - `bench`'s `_bench` now polls tickets via the shared `poll_ticket` helper (`CheckTicket` poll → `READ_TICKET` once serviced) instead of a `CheckTicket`-only loop, and counts a ticket as incomplete if it has a ticket-level error, a form-level error, or no `service_time`. Previously only `CheckTicket.error` was checked, which never reflected a failure reported via the serviced form itself (e.g. a destination agent rejecting an `inbound_size` that exceeds its own message-size limit), so the inbound direction silently counted such failures as successful transfers.
+- `KeyManager.delete_expired_keys` now sweeps the full key collection and destroys any key of type `UNKNOWN` in addition to ones past `expire_time`, instead of relying solely on an `expire_time`-indexed query. `UNKNOWN` stubs (e.g. left behind when `delete_dist_key` looks up an already-destroyed key id) are never committed, so they have no index entries and were previously invisible to this sweep, left to accumulate indefinitely.
+- Removed the duplicate `stderr` logging handler in `init_logger`, which caused every log record to be emitted twice (once via the file handler, once via the bare stderr handler).
 
 ## [3.0.1] - 2026-10-24
 
